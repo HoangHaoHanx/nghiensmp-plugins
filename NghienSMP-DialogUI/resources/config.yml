@@ -1,0 +1,47 @@
+# ==============================================================================
+# NGHIEN SMP DIALOG UI v2.3.0 — PRE-LOGIN DEVICE PICKER + CLEAN WAITING LOBBY
+# Official Target: Paper 26.3 + AuthMe + ForcePack + TAB + Multiverse-Core
+# ==============================================================================
+
+discord-support: "discord.gg/yourserver"
+auto-open-modes-after-login: true
+# Prompt player to choose Mobile or PC layout BEFORE Login / Register
+ask-device-before-auth: true
+
+# Number of resource packs sent by ForcePack before opening dialogs
+expected-resource-packs: 2
+# Debounce delay (ticks) after SUCCESSFULLY_LOADED so the Mojang loading screen finishes cleanly
+rp-post-load-delay-ticks: 12
+# Max fallback wait time (ticks) if a player's connection fails to load packs (260 ticks = 13s)
+rp-fallback-timeout-ticks: 260
+
+# Waiting Lobby coordinates where players authenticate and pick a game mode
+waiting-lobby:
+  enabled: true
+  world: "spawn"
+  x: 0.5
+  y: 121.0
+  z: 0.5
+  yaw: 90.4
+  pitch: -3.2
+  blackout-box: true
+  hide-other-players: true
+  # Automatically reopen the selector if a mobile player accidentally dismisses it in the lobby
+  reopen-selector-if-closed: true
+
+modes:
+  smp:
+    worlds: ["world", "overworld", "world_nether", "world_the_end", "the_nether", "the_end"]
+    open-rtp-when-already-in-smp: true
+  pvp:
+    world: "arena"
+    x: 0.39
+    y: 62.0
+    z: 0.49
+    yaw: -88.34
+    pitch: -4.99
+  fps:
+    coming-soon: true
+    world: "fps"
+    command: ""
+    preview-message: "Tactical 3D FPS Arena mode is currently in development and coming soon!"

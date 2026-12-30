@@ -1,0 +1,23 @@
+name: NghienSMPDialogs
+version: 2.3.0
+main: vn.nghiensmp.dialogs.NghienSMPDialogsPlugin
+api-version: '26.3'
+author: HoangHaoHanx
+description: Pre-login Mobile/PC Device Picker, Waiting Lobby HUD Silencer (Chat/Scoreboard/BossBar), AuthMe Native Dialog UI & 3D Mode Selector for Paper 26.3
+softdepend:
+  - AuthMe
+  - ForcePack
+  - TAB
+  - ViaVersion
+  - floodgate
+  - Multiverse-Core
+commands:
+  chedo:
+    description: Open the Gamemode Selector (Mobile compact buttons / PC 3D cards)
+    aliases: [menu, chonchedo, modes, gamemenu, play]
+  doimk:
+    description: Open the Password Change Dialog (Mobile compact / PC book style)
+    aliases: [doimatkhau, changepassui]
+  dangnhapui:
+    description: Preview or reload the Login Dialog UI & Gamemode Selector
+    aliases: [authui, nsmpui]

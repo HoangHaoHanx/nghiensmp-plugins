@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NghiệnPhone — Mic 3D, Voice Changer & Soundboard</title>
+<style>
+  :root{
+    --bg:#0b101b; --card:#131b2e; --card2:#1b2640; --border:#263455;
+    --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --green:#22c55e; --red:#ef4444; --purple:#a855f7;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(circle at top,#16233d,#090d16 70%);
+    color:var(--text); min-height:100vh; display:flex; justify-content:center; padding:12px;
+  }
+  .shell{width:100%; max-width:430px; display:flex; flex-direction:column; gap:12px;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; box-shadow:0 8px 24px rgba(0,0,0,.35);}
+  .header{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .user{display:flex; align-items:center; gap:10px;}
+  .avatar{width:38px; height:38px; border-radius:10px; background:#1e293b; image-rendering:pixelated;}
+  .uname{font-weight:700; font-size:15px;}
+  .sub{font-size:12px; color:var(--muted);}
+  .pill{font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px; background:#1e293b; border:1px solid var(--border);}
+  .pill.ok{color:#86efac; border-color:#166534; background:#052e16;}
+  .pill.err{color:#fca5a5; border-color:#7f1d1d; background:#450a0a;}
+  .warn{background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.45); color:#fde68a; border-radius:12px; padding:10px 12px; font-size:12.5px; line-height:1.45; display:none;}
+  .alert-cctv{background:rgba(239,68,68,.18); border:1px solid #ef4444; color:#fecaca; border-radius:12px; padding:10px 12px; font-size:13px; font-weight:600; display:none;}
+  .btn-main{width:100%; border:none; border-radius:14px; padding:14px; font-size:16px; font-weight:700; cursor:pointer; color:#fff; background:linear-gradient(135deg,#16a34a,#22c55e); box-shadow:0 6px 18px rgba(34,197,94,.3);}
+  .btn-main.live{background:linear-gradient(135deg,#0284c7,#38bdf8); box-shadow:0 6px 18px rgba(56,189,248,.3);}
+  .controls{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px;}
+  .fx-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:7px;}
+  .btn{border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:11px; padding:9px 6px; font-size:12.5px; font-weight:600; cursor:pointer; transition:transform .08s;}
+  .btn:active{transform:scale(.96);}
+  .btn.active-red{background:rgba(239,68,68,.22); border-color:var(--red); color:#fecaca;}
+  .btn.active-blue{background:rgba(56,189,248,.22); border-color:var(--accent); color:#bae6fd;}
+  .btn.active-purple{background:rgba(168,85,247,.25); border-color:var(--purple); color:#f3e8ff;}
+  .ptt-btn{display:none; width:100%; margin-top:10px; padding:15px; border-radius:14px; font-size:15px; font-weight:700; background:#1e3a5f; border:2px dashed var(--accent); color:#e0f2fe; user-select:none;}
+  .ptt-btn.holding{background:#16a34a; border-style:solid; border-color:#86efac; color:#fff;}
+  .meter-wrap{height:6px; background:#0f172a; border-radius:99px; overflow:hidden; margin-top:10px;}
+  .meter-fill{height:100%; width:0%; background:linear-gradient(90deg,#22c55e,#38bdf8); transition:width .08s;}
+  .slider-row{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--muted); margin-top:10px;}
+  .slider-row input{flex:1; accent-color:var(--accent);}
+  .sec-title{font-size:13px; font-weight:700; color:#bae6fd; margin:0 0 8px 0; display:flex; justify-content:space-between; align-items:center;}
+  .peer-list{display:flex; flex-direction:column; gap:7px;}
+  .peer{display:flex; align-items:center; justify-content:space-between; padding:9px 11px; border-radius:12px; background:var(--card2); border:1px solid transparent;}
+  .peer.speaking{border-color:var(--green); box-shadow:0 0 12px rgba(34,197,94,.25);}
+  .peer-left{display:flex; align-items:center; gap:9px;}
+  .dot{width:9px; height:9px; border-radius:50%; background:#475569;}
+  .peer.speaking .dot{background:var(--green);}
+  .badge{font-size:11px; padding:2px 7px; border-radius:8px; background:#0f172a; color:#93c5fd;}
+  .badge.call{background:#064e3b; color:#6ee7b7;}
+  .hint{font-size:12px; color:var(--muted); text-align:center; line-height:1.45;}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="card header">
+    <div class="user">
+      <img id="avatar" class="avatar" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='38'%3E%3Crect fill='%231e293b' width='38' height='38'/%3E%3C/svg%3E">
+      <div>
+        <div class="uname" id="playerName">Đang kết nối...</div>
+        <div class="sub" id="phoneNumber">NghiệnPhone Mic 3D v5.1</div>
+      </div>
+    </div>
+    <div class="pill" id="connBadge">Đang nối</div>
+  </div>
+
+  <div class="warn" id="httpsWarn">
+    Trình duyệt yêu cầu <b>HTTPS</b> hoặc <b>localhost</b> để bật Micro. Hãy gõ lại <code>/mic</code> sau khi server báo Auto-HTTPS sẵn sàng!
+  </div>
+
+  <div class="alert-cctv" id="cctvBanner"></div>
+
+  <!-- Mic Controls -->
+  <div class="card">
+    <button class="btn-main" id="btnEnableMic">Bật Micro 3D Ngay</button>
+    <div class="meter-wrap"><div class="meter-fill" id="micMeter"></div></div>
+    <div class="controls">
+      <button class="btn" id="btnMute">Tắt Mic</button>
+      <button class="btn" id="btnDeafen">Tắt Loa</button>
+      <button class="btn" id="btnPtt">PTT</button>
+      <button class="btn" id="btnTest">Nghe Thử</button>
+    </div>
+    <button class="ptt-btn" id="pttHoldBtn">GIỮ NÚT NÀY ĐỂ NÓI (PUSH-TO-TALK)</button>
+    <div class="slider-row">
+      <span>Âm lượng</span>
+      <input type="range" id="volVoice" min="0" max="200" value="100">
+      <span id="volVoiceLbl">100%</span>
+    </div>
+  </div>
+
+  <!-- Real-Time Voice Changer -->
+  <div class="card">
+    <div class="sec-title">
+      <span>Biến Đổi Giọng Nói (Voice Changer)</span>
+      <span class="sub" id="fxStatus">Bình Thường</span>
+    </div>
+    <div class="fx-grid" id="voiceFxGrid">
+      <button class="btn active-purple" data-fx="normal">Bình Thường</button>
+      <button class="btn" data-fx="robot">🤖 Robot</button>
+      <button class="btn" data-fx="chipmunk">🐿 Sóc Chuột</button>
+      <button class="btn" data-fx="demon">👹 Quỷ Dữ</button>
+      <button class="btn" data-fx="cave">🏔 Hang Động</button>
+      <button class="btn" data-fx="radio">📻 Bộ Đàm</button>
+    </div>
+  </div>
+
+  <!-- 3D Meme Soundboard (mixed straight into live WebRTC voice!) -->
+  <div class="card">
+    <div class="sec-title">
+      <span>Bảng Soundboard Meme (Phát 3D Quanh Bạn!)</span>
+    </div>
+    <div class="fx-grid" id="sfxGrid">
+      <button class="btn" data-sfx="boom">💥 Vine Boom</button>
+      <button class="btn" data-sfx="creeper">🧨 Creeper</button>
+      <button class="btn" data-sfx="siren">🚨 Cảnh Sát</button>
+      <button class="btn" data-sfx="airhorn">🎺 Airhorn</button>
+      <button class="btn" data-sfx="bruh">💀 Bruh Fail</button>
+      <button class="btn" data-sfx="ding">🔔 Đinh Đong</button>
+    </div>
+  </div>
+
+  <!-- Active 3D Peers & Party Calls -->
+  <div class="card">
+    <div class="sec-title">
+      <span>Thoại Gần 3D & Cuộc Gọi / Party</span>
+      <span id="callStatusLbl" class="sub">Chưa gọi</span>
+    </div>
+    <div class="peer-list" id="peerList">
+      <div class="sub">Đứng gần người chơi khác (32 block) hoặc tạo <b>Kèo Party / Gọi Điện</b> trong game bằng <b>/phone</b>!</div>
+    </div>
+  </div>
+
+  <div class="hint">
+    Mọi tính năng <b>AirDrop, Kèo Party, SMS, Camera CCTV 60FPS & Death GPS</b> đều nằm trong La Bàn Điện Thoại (<b>/phone</b>)!
+  </div>
+</div>
+
+<script>
+(() => {
+  const token = new URLSearchParams(location.search).get("token") || "";
+  const $ = id => document.getElementById(id);
+  const state = {
+    ws: null, myUuid: null, myName: "",
+    iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    maxDist: 32, refDist: 5,
+    rawMicStream: null, outStream: null,
+    audioCtx: null, micSource: null, fxDest: null, fxNodes: [], sfxBus: null,
+    monitorGain: null, testingMic: false, currentFx: "normal",
+    micEnabled: false, muted: false, deafened: false,
+    pttMode: false, pttHolding: false, voiceGain: 1.0,
+    peers: new Map(), spatialPeers: new Map()
+  };
+
+  if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    $("httpsWarn").style.display = "block";
+  }
+
+  function ensureAudioCtx() {
+    if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (state.audioCtx.state === "suspended") state.audioCtx.resume().catch(() => {});
+    if (!state.fxDest) {
+      state.fxDest = state.audioCtx.createMediaStreamDestination();
+      state.sfxBus = state.audioCtx.createGain();
+      state.sfxBus.gain.value = 0.85;
+      state.sfxBus.connect(state.fxDest);
+      state.sfxBus.connect(state.audioCtx.destination); // Hear soundboard locally too!
+
+      state.monitorGain = state.audioCtx.createGain();
+      state.monitorGain.gain.value = 0; // Off unless user clicks "Nghe Thử"
+      state.monitorGain.connect(state.audioCtx.destination);
+      state.outStream = state.fxDest.stream;
+    }
+    return state.audioCtx;
+  }
+
+  function clearFxGraph() {
+    try { if (state.micSource) state.micSource.disconnect(); } catch (_) {}
+    for (const n of state.fxNodes) { try { n.disconnect(); } catch (_) {} try { if (n.stop) n.stop(); } catch (_) {} }
+    state.fxNodes = [];
+  }
+
+  function makeDistortionCurve(amount) {
+    const n = 44100, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+    }
+    return curve;
+  }
+
+  function makeReverbImpulse(ctx, seconds, decay) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const ch = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+    }
+    return buf;
+  }
+
+  function applyVoiceFx(mode) {
+    state.currentFx = mode;
+    const names = { normal:"Bình Thường", robot:"Robot", chipmunk:"Sóc Chuột", demon:"Quỷ Dữ", cave:"Hang Động", radio:"Bộ Đàm" };
+    $("fxStatus").textContent = names[mode] || mode;
+    document.querySelectorAll("#voiceFxGrid .btn").forEach(b => {
+      b.classList.toggle("active-purple", b.getAttribute("data-fx") === mode);
+    });
+    if (!state.micSource || !state.audioCtx) return;
+
+    const ctx = state.audioCtx;
+    clearFxGraph();
+
+    const masterOut = ctx.createGain();
+    masterOut.gain.value = 1.0;
+    masterOut.connect(state.fxDest);
+    masterOut.connect(state.monitorGain);
+    state.fxNodes.push(masterOut);
+
+    if (mode === "normal") {
+      state.micSource.connect(masterOut);
+      return;
+    }
+
+    if (mode === "robot") {
+      // Ring modulation (55Hz metallic carrier) + narrow bandpass
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 1.2;
+      const ring = ctx.createGain(); ring.gain.value = 0.0;
+      const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = 55;
+      const oscGain = ctx.createGain(); oscGain.gain.value = 0.9;
+      osc.connect(oscGain); oscGain.connect(ring.gain); osc.start();
+      state.micSource.connect(bp); bp.connect(ring); ring.connect(masterOut);
+      state.fxNodes.push(bp, ring, osc, oscGain);
+      return;
+    }
+
+    if (mode === "chipmunk") {
+      // Bright formant boost + fast resonant shimmer
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 420;
+      const peak = ctx.createBiquadFilter(); peak.type = "peaking"; peak.frequency.value = 2600; peak.gain.value = 14; peak.Q.value = 1.4;
+      const delay = ctx.createDelay(0.1); delay.delayTime.value = 0.012;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 14;
+      const lfoG = ctx.createGain(); lfoG.gain.value = 0.004;
+      lfo.connect(lfoG); lfoG.connect(delay.delayTime); lfo.start();
+      state.micSource.connect(hp); hp.connect(peak); peak.connect(delay); delay.connect(masterOut);
+      state.fxNodes.push(hp, peak, delay, lfo, lfoG);
+      return;
+    }
+
+    if (mode === "demon") {
+      // Deep low-pass + growl overdrive + sub-octave modulation + short dark echo
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 620;
+      const bass = ctx.createBiquadFilter(); bass.type = "lowshelf"; bass.frequency.value = 240; bass.gain.value = 14;
+      const shaper = ctx.createWaveShaper(); shaper.curve = makeDistortionCurve(35);
+      const ring = ctx.createGain(); ring.gain.value = 0.65;
+      const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = 32;
+      const og = ctx.createGain(); og.gain.value = 0.35;
+      osc.connect(og); og.connect(ring.gain); osc.start();
+      const dly = ctx.createDelay(0.3); dly.delayTime.value = 0.09;
+      const dg = ctx.createGain(); dg.gain.value = 0.35;
+      state.micSource.connect(lp); lp.connect(bass); bass.connect(shaper); shaper.connect(ring);
+      ring.connect(masterOut); ring.connect(dly); dly.connect(dg); dg.connect(masterOut);
+      state.fxNodes.push(lp, bass, shaper, ring, osc, og, dly, dg);
+      return;
+    }
+
+    if (mode === "cave") {
+      const conv = ctx.createConvolver(); conv.buffer = makeReverbImpulse(ctx, 2.2, 2.6);
+      const wet = ctx.createGain(); wet.gain.value = 0.72;
+      const dry = ctx.createGain(); dry.gain.value = 0.8;
+      state.micSource.connect(dry); dry.connect(masterOut);
+      state.micSource.connect(conv); conv.connect(wet); wet.connect(masterOut);
+      state.fxNodes.push(conv, wet, dry);
+      return;
+    }
+
+    if (mode === "radio") {
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1450; bp.Q.value = 2.4;
+      const shaper = ctx.createWaveShaper(); shaper.curve = makeDistortionCurve(28);
+      state.micSource.connect(bp); bp.connect(shaper); shaper.connect(masterOut);
+      state.fxNodes.push(bp, shaper);
+    }
+  }
+
+  // Pure Web Audio Synthesized 3D Meme Soundboard (ZERO external MP3 URLs!)
+  function playSoundboard(kind) {
+    const ctx = ensureAudioCtx();
+    const now = ctx.currentTime;
+    const out = state.sfxBus;
+
+    if (kind === "boom") {
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(115, now); osc.frequency.exponentialRampToValueAtTime(28, now + 0.95);
+      g.gain.setValueAtTime(1.0, now); g.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      osc.connect(g); g.connect(out); osc.start(now); osc.stop(now + 1.06);
+    } else if (kind === "creeper") {
+      // Iconic Creeper fuse hiss crescendo!
+      const len = Math.floor(ctx.sampleRate * 1.45);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(2400, now); bp.frequency.linearRampToValueAtTime(4800, now + 1.4); bp.Q.value = 2.0;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.05, now); g.gain.linearRampToValueAtTime(0.95, now + 1.38); g.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+      src.connect(bp); bp.connect(g); g.connect(out); src.start(now);
+    } else if (kind === "siren") {
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = "sawtooth"; g.gain.setValueAtTime(0.32, now);
+      for (let i = 0; i < 3; i++) {
+        const t = now + i * 0.55;
+        osc.frequency.setValueAtTime(620, t);
+        osc.frequency.linearRampToValueAtTime(1180, t + 0.27);
+        osc.frequency.linearRampToValueAtTime(620, t + 0.54);
+      }
+      g.gain.setValueAtTime(0.32, now + 1.5); g.gain.exponentialRampToValueAtTime(0.001, now + 1.68);
+      osc.connect(g); g.connect(out); osc.start(now); osc.stop(now + 1.7);
+    } else if (kind === "airhorn") {
+      [0, 0.14, 0.28].forEach((offset, idx) => {
+        const dur = idx === 2 ? 0.65 : 0.11;
+        [440, 554, 659].forEach(freq => {
+          const osc = ctx.createOscillator(); const g = ctx.createGain();
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, now + offset);
+          g.gain.setValueAtTime(0.18, now + offset); g.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+          osc.connect(g); g.connect(out); osc.start(now + offset); osc.stop(now + offset + dur + 0.02);
+        });
+      });
+    } else if (kind === "bruh") {
+      const notes = [311, 293, 277, 261];
+      notes.forEach((f, i) => {
+        const t = now + i * 0.34;
+        const dur = i === 3 ? 0.72 : 0.30;
+        const osc = ctx.createOscillator(); const g = ctx.createGain();
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(f, t);
+        if (i === 3) osc.frequency.linearRampToValueAtTime(f - 28, t + dur);
+        g.gain.setValueAtTime(0.26, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + dur + 0.02);
+      });
+    } else if (kind === "ding") {
+      [880, 659].forEach((f, i) => {
+        const t = now + i * 0.22;
+        const osc = ctx.createOscillator(); const g = ctx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+        osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.56);
+      });
+    }
+  }
+
+  function updateMicTracks() {
+    if (!state.rawMicStream) return;
+    const allow = state.micEnabled && !state.muted && (!state.pttMode || state.pttHolding);
+    state.rawMicStream.getAudioTracks().forEach(t => { t.enabled = allow; });
+    sendWs({ type: "voice_state", muted: !allow, deafened: state.deafened });
+  }
+
+  async function enableMic() {
+    const ctx = ensureAudioCtx();
+    if (state.micEnabled && state.rawMicStream) { updateMicTracks(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $("httpsWarn").style.display = "block";
+      return;
+    }
+    try {
+      const raw = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      state.rawMicStream = raw;
+      state.micSource = ctx.createMediaStreamSource(raw);
+      applyVoiceFx(state.currentFx);
+      state.micEnabled = true;
+
+      $("btnEnableMic").textContent = "Micro 3D Đang Bật (Chạy Ngầm)";
+      $("btnEnableMic").classList.add("live");
+      $("httpsWarn").style.display = "none";
+      startLocalMeter(raw);
+      updateMicTracks();
+
+      for (const [peerUuid, p] of state.peers.entries()) {
+        state.outStream.getAudioTracks().forEach(tr => p.pc.addTrack(tr, state.outStream));
+        if (state.myUuid && state.myUuid < peerUuid) makeOffer(peerUuid, p.pc);
+      }
+      syncPeerConnections();
+    } catch (err) {
+      $("httpsWarn").style.display = "block";
+      $("httpsWarn").textContent = "Không bật được Micro: " + (err && err.message ? err.message : err);
+    }
+  }
+
+  function startLocalMeter(stream) {
+    try {
+      const ctx = ensureAudioCtx();
+      const src = ctx.createMediaStreamSource(stream);
+      const an = ctx.createAnalyser(); an.fftSize = 256;
+      src.connect(an);
+      const data = new Uint8Array(an.frequencyBinCount);
+      setInterval(() => {
+        if (!state.micEnabled || state.muted || (state.pttMode && !state.pttHolding)) {
+          $("micMeter").style.width = "0%"; return;
+        }
+        an.getByteTimeDomainData(data);
+        let peak = 0;
+        for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i] - 128) / 128; if (v > peak) peak = v; }
+        $("micMeter").style.width = Math.min(100, Math.round(peak * 220)) + "%";
+      }, 90);
+    } catch (_) {}
+  }
+
+  function sendWs(obj) {
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send(JSON.stringify(obj));
+  }
+
+  function connectWs() {
+    if (!token) {
+      $("connBadge").textContent = "Thiếu Token";
+      $("connBadge").className = "pill err";
+      $("playerName").textContent = "Gõ /mic trong Minecraft!";
+      return;
+    }
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(proto + "//" + location.host + "/ws?token=" + encodeURIComponent(token));
+    state.ws = ws;
+    ws.onopen = () => { $("connBadge").textContent = "Đã nối"; $("connBadge").className = "pill ok"; };
+    ws.onclose = () => { $("connBadge").textContent = "Mất nối"; $("connBadge").className = "pill err"; setTimeout(connectWs, 3000); };
+    ws.onmessage = ev => { try { handleMessage(JSON.parse(ev.data)); } catch (_) {} };
+  }
+
+  function handleMessage(msg) {
+    switch (msg.type) {
+      case "init":
+        state.myUuid = msg.uuid;
+        state.myName = msg.name || "Player";
+        state.maxDist = Number(msg.maxDistance || 32);
+        state.refDist = Number(msg.refDistance || 5);
+        if (Array.isArray(msg.iceServers) && msg.iceServers.length) {
+          state.iceServers = msg.iceServers.map(u => typeof u === "string" ? { urls: u } : u);
+        }
+        $("playerName").textContent = state.myName;
+        $("phoneNumber").textContent = (msg.serverName || "Nghiện SMP") + " • " + (msg.phoneNumber || "");
+        $("avatar").src = "https://mc-heads.net/avatar/" + encodeURIComponent(state.myName) + "/64";
+        break;
+      case "spatial": handleSpatial(msg); break;
+      case "cctv_alert":
+        $("cctvBanner").textContent = "⚠ CẢNH BÁO CCTV [" + (msg.cam || "Nhà") + "]: Kẻ lạ " + (msg.intruder || "?") + " (cách " + (msg.dist || 0) + "m)! Mở /cctv trong MC xem ngay!";
+        $("cctvBanner").style.display = "block";
+        setTimeout(() => { $("cctvBanner").style.display = "none"; }, 20000);
+        break;
+      case "rtc_offer": handleOffer(msg.from, msg.sdp); break;
+      case "rtc_answer": handleAnswer(msg.from, msg.sdp); break;
+      case "rtc_ice": handleIce(msg.from, msg.candidate); break;
+    }
+  }
+
+  function handleSpatial(msg) {
+    $("callStatusLbl").textContent = msg.callSummary || "Chưa gọi";
+    const list = Array.isArray(msg.peers) ? msg.peers : [];
+    const nextMap = new Map();
+    for (const p of list) nextMap.set(p.uuid, p);
+    state.spatialPeers = nextMap;
+    for (const [uid, p] of state.peers.entries()) {
+      const info = nextMap.get(uid);
+      if (!info) closePeer(uid);
+      else apply3dAudio(p, info);
+    }
+    syncPeerConnections();
+    renderPeers();
+  }
+
+  function syncPeerConnections() {
+    if (!state.myUuid) return;
+    for (const [uid] of state.spatialPeers.entries()) {
+      if (uid === state.myUuid) continue;
+      if (!state.peers.has(uid)) {
+        const peer = createPeer(uid);
+        if (state.myUuid < uid) makeOffer(uid, peer.pc);
+      }
+    }
+  }
+
+  function createPeer(peerUuid) {
+    const pc = new RTCPeerConnection({ iceServers: state.iceServers });
+    const audioEl = new Audio();
+    audioEl.autoplay = true; audioEl.playsInline = true; audioEl.muted = true;
+    const entry = { pc, audioEl, panner: null, gainNode: null, analyser: null, speaking: false };
+    state.peers.set(peerUuid, entry);
+    if (state.outStream) state.outStream.getAudioTracks().forEach(t => pc.addTrack(t, state.outStream));
+    pc.onicecandidate = ev => { if (ev.candidate) sendWs({ type: "rtc_ice", to: peerUuid, candidate: ev.candidate }); };
+    pc.ontrack = ev => {
+      const remoteStream = ev.streams[0];
+      if (!remoteStream) return;
+      audioEl.srcObject = remoteStream;
+      try {
+        const ctx = ensureAudioCtx();
+        const src = ctx.createMediaStreamSource(remoteStream);
+        const panner = ctx.createPanner();
+        panner.panningModel = "HRTF"; panner.distanceModel = "linear";
+        panner.refDistance = state.refDist; panner.maxDistance = state.maxDist; panner.rolloffFactor = 1;
+        const gainNode = ctx.createGain();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(panner); panner.connect(gainNode); gainNode.connect(analyser); analyser.connect(ctx.destination);
+        entry.panner = panner; entry.gainNode = gainNode; entry.analyser = analyser;
+        const info = state.spatialPeers.get(peerUuid);
+        if (info) apply3dAudio(entry, info);
+      } catch (_) { audioEl.muted = state.deafened; }
+    };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === "failed" || pc.connectionState === "closed") closePeer(peerUuid); };
+    return entry;
+  }
+
+  function apply3dAudio(entry, info) {
+    if (!entry.gainNode || !entry.panner) return;
+    if (state.deafened) { entry.gainNode.gain.value = 0; return; }
+    if (info.mode === "call" || info.mode === "group") {
+      entry.panner.setPosition(0, 0, 0);
+      entry.gainNode.gain.value = state.voiceGain;
+    } else {
+      entry.panner.setPosition(Number(info.dx || 0), Number(info.dy || 0), Number(info.dz || 0));
+      const d = Number(info.dist || 0);
+      const atten = d <= state.refDist ? 1 : Math.max(0, 1 - (d - state.refDist) / Math.max(1, state.maxDist - state.refDist));
+      entry.gainNode.gain.value = atten * state.voiceGain;
+    }
+  }
+
+  async function makeOffer(peerUuid, pc) {
+    try { const o = await pc.createOffer({ offerToReceiveAudio: true }); await pc.setLocalDescription(o); sendWs({ type: "rtc_offer", to: peerUuid, sdp: o }); } catch (_) {}
+  }
+  async function handleOffer(fromUuid, sdp) {
+    try { const e = state.peers.get(fromUuid) || createPeer(fromUuid); await e.pc.setRemoteDescription(new RTCSessionDescription(sdp)); const a = await e.pc.createAnswer(); await e.pc.setLocalDescription(a); sendWs({ type: "rtc_answer", to: fromUuid, sdp: a }); } catch (_) {}
+  }
+  async function handleAnswer(fromUuid, sdp) {
+    try { const e = state.peers.get(fromUuid); if (e) await e.pc.setRemoteDescription(new RTCSessionDescription(sdp)); } catch (_) {}
+  }
+  async function handleIce(fromUuid, cand) {
+    try { const e = state.peers.get(fromUuid); if (e && cand) await e.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+  }
+  function closePeer(uid) {
+    const p = state.peers.get(uid);
+    if (!p) return;
+    try { p.pc.close(); } catch (_) {}
+    try { p.audioEl.srcObject = null; } catch (_) {}
+    state.peers.delete(uid);
+  }
+
+  function renderPeers() {
+    const box = $("peerList");
+    if (!state.spatialPeers.size) {
+      box.innerHTML = '<div class="sub">Đứng gần người chơi khác (' + state.maxDist + ' block) hoặc tạo <b>Kèo Party / Gọi Điện</b> trong game bằng <b>/phone</b>!</div>';
+      return;
+    }
+    let html = "";
+    for (const [uid, info] of state.spatialPeers.entries()) {
+      const entry = state.peers.get(uid);
+      const speaking = entry && entry.speaking;
+      const modeLbl = info.mode === "call" ? "Cuộc gọi 1-1" : (info.mode === "group" ? "Phòng / Party" : (Math.round(info.dist || 0) + "m"));
+      const badgeCls = (info.mode === "call" || info.mode === "group") ? "badge call" : "badge";
+      html += '<div class="peer' + (speaking ? ' speaking' : '') + '">'
+        + '<div class="peer-left"><span class="dot"></span><b>' + escapeHtml(info.name || "Player") + '</b>'
+        + (info.muted ? '<span class="sub">(Tắt mic)</span>' : '') + '</div>'
+        + '<span class="' + badgeCls + '">' + modeLbl + '</span></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  setInterval(() => {
+    let changed = false;
+    const buf = new Uint8Array(128);
+    for (const [, p] of state.peers.entries()) {
+      if (!p.analyser) continue;
+      p.analyser.getByteTimeDomainData(buf);
+      let peak = 0;
+      for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i] - 128); if (v > peak) peak = v; }
+      const spk = peak > 7;
+      if (spk !== p.speaking) { p.speaking = spk; changed = true; }
+    }
+    if (changed) renderPeers();
+  }, 150);
+
+  $("btnEnableMic").onclick = enableMic;
+  $("btnMute").onclick = () => { state.muted = !state.muted; $("btnMute").textContent = state.muted ? "Đang Tắt" : "Tắt Mic"; $("btnMute").classList.toggle("active-red", state.muted); updateMicTracks(); };
+  $("btnDeafen").onclick = () => { state.deafened = !state.deafened; $("btnDeafen").textContent = state.deafened ? "Tắt Loa" : "Tắt Loa"; $("btnDeafen").classList.toggle("active-red", state.deafened); for (const [uid, p] of state.peers.entries()) { const info = state.spatialPeers.get(uid); if (info) apply3dAudio(p, info); } updateMicTracks(); };
+  $("btnPtt").onclick = () => { state.pttMode = !state.pttMode; $("btnPtt").classList.toggle("active-blue", state.pttMode); $("pttHoldBtn").style.display = state.pttMode ? "block" : "none"; updateMicTracks(); };
+  $("btnTest").onclick = () => {
+    ensureAudioCtx();
+    state.testingMic = !state.testingMic;
+    if (state.monitorGain) state.monitorGain.gain.value = state.testingMic ? 0.85 : 0;
+    $("btnTest").classList.toggle("active-blue", state.testingMic);
+    $("btnTest").textContent = state.testingMic ? "Đang Nghe" : "Nghe Thử";
+  };
+  const holdOn = () => { state.pttHolding = true; $("pttHoldBtn").classList.add("holding"); updateMicTracks(); };
+  const holdOff = () => { state.pttHolding = false; $("pttHoldBtn").classList.remove("holding"); updateMicTracks(); };
+  $("pttHoldBtn").onmousedown = holdOn; $("pttHoldBtn").onmouseup = holdOff; $("pttHoldBtn").onmouseleave = holdOff;
+  $("pttHoldBtn").ontouchstart = e => { e.preventDefault(); holdOn(); }; $("pttHoldBtn").ontouchend = e => { e.preventDefault(); holdOff(); };
+  $("volVoice").oninput = e => { const v = Number(e.target.value); state.voiceGain = v / 100; $("volVoiceLbl").textContent = v + "%"; for (const [uid, p] of state.peers.entries()) { const info = state.spatialPeers.get(uid); if (info) apply3dAudio(p, info); } };
+
+  document.querySelectorAll("#voiceFxGrid .btn").forEach(b => {
+    b.onclick = () => applyVoiceFx(b.getAttribute("data-fx"));
+  });
+  document.querySelectorAll("#sfxGrid .btn").forEach(b => {
+    b.onclick = () => playSoundboard(b.getAttribute("data-sfx"));
+  });
+
+  connectWs();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+name: NghienPhone
+version: 5.1.0
+main: vn.nghiensmp.phone.NghienPhonePlugin
+api-version: '26.3'
+author: HoangHaoHanx
+description: Recovery-Compass Smartphone for Paper 26.3 — Modless 3D Voice + Voice Changer & Meme Soundboard, Permanent Ngrok/Pinggy Auto-HTTPS, In-Game SMS (Name/Number), Live 60FPS CCTV, AirDrop Item Delivery, Quick Party & Death GPS
+softdepend:
+  - Geyser-Spigot
+  - floodgate
+
+commands:
+  phone:
+    description: Open the Smartphone (Recovery Compass), reclaim device, or manage Ngrok/HTTPS tunnels
+    usage: /phone [give|setngrok <token> <domain>|seturl <url>|tunnel|reload]
+    aliases: [dienthoai, sp, handyphone]
+  mic:
+    description: Get the companion web link for 3D Proximity Voice, Voice Changer & Meme Soundboard
+    usage: /mic
+    aliases: [voice, mic3d]
+  call:
+    description: Start a 1-on-1 voice call (by username or phone number) or join a cross-world group voice room
+    usage: /call <player|number|group <room>|accept|decline|end>
+    aliases: [goi]
+  sms:
+    description: Open the private in-game SMS inbox (by username or phone number, zero chat spam)
+    usage: /sms [player|number|#ALL] [message]
+    aliases: [nhantin, msgphone]
+  cctv:
+    description: Place and watch live 60FPS security cameras with intruder alerts
+    usage: /cctv [place [name]|watch|off]
+    aliases: [camera, cam, anninh]
+  airdrop:
+    description: Instantly send the item in your main hand to another player
+    usage: /airdrop [player|number|accept|decline]
+    aliases: [ship, guido]
+  party:
+    description: Create or join a Quick Party rally (auto Voice Room + GPS waypoint)
+    usage: /party [create <title>|join <host>|leave|disband]
+    aliases: [keo, tapket]
+  gps:
+    description: Navigate to your last death location (Death GPS) or share live ActionBar coordinates
+    usage: /gps [death|off|<player|number>]
+    aliases: [toado, deathgps]
+  dnd:
+    description: Toggle Do Not Disturb mode
+    usage: /dnd
+    aliases: [khonglamphien]
+
+permissions:
+  nghienphone.use:
+    description: Allows using NghienPhone smartphone features
+    default: true
+  nghienphone.admin:
+    description: Allows administrative commands (reload, setngrok, seturl, tunnel)
+    default: op
